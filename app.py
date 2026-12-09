@@ -1,6 +1,8 @@
 """
 app.py  -  Decision Support System (Streamlit interface)
 
+Install the required libraries: pip install -r requirements.txt
+
 Run:   streamlit run app.py
 
 Connects the two techniques:
@@ -13,6 +15,7 @@ Structure (5 tabs):
     3. Decision Analysis         (section C, technique 1)
     4. Monte Carlo Simulation    (section C, technique 2)
     5. Results & Recommendation  (section D)
+    
 """
 
 import html
@@ -297,29 +300,10 @@ def compute_weighted_scores(fin: pd.DataFrame, emv: pd.Series, summ: pd.DataFram
 # ----------------------------------------------------------------------------
 # Sidebar
 # ----------------------------------------------------------------------------
+n_iter = int(st.session_state.get(f"iter_{rv}", 1000))   # الـ widget نفسه جوه تاب Monte Carlo
 st.sidebar.title("⚙️ Settings")
 company = st.sidebar.text_input("Company name", value="Moka House", key=f"company_{rv}")
 unit = st.sidebar.text_input("Currency / unit", value="EGP thousands per year", key=f"unit_{rv}")
-st.sidebar.markdown("**Monte Carlo**")
-n_iter = int(st.sidebar.number_input("Number of iterations", min_value=100, max_value=200000,
-                                     value=1000, step=100, key=f"iter_{rv}"))
-seed = int(st.sidebar.number_input("Random seed", min_value=0, max_value=999999,
-                                   value=42, step=1, key=f"seed_{rv}"))
-st.sidebar.caption("Same seed = same results every run.")
-
-st.sidebar.markdown("---")
-st.sidebar.markdown("**Criteria Weights (%)**")
-w_profit = st.sidebar.slider("Profit weight", 0, 100, 35, 5, key=f"w_profit_{rv}")
-w_risk = st.sidebar.slider("Risk weight", 0, 100, 30, 5, key=f"w_risk_{rv}")
-w_cost = st.sidebar.slider("Cost weight", 0, 100, 15, 5, key=f"w_cost_{rv}")
-w_time = st.sidebar.slider("Payback time weight", 0, 100, 10, 5, key=f"w_time_{rv}")
-w_qual = st.sidebar.slider("Quality weight", 0, 100, 10, 5, key=f"w_qual_{rv}")
-
-total_w = w_profit + w_risk + w_cost + w_time + w_qual
-if total_w != 100:
-    st.sidebar.warning(f"Weights sum to {total_w}% (auto-normalized to 100%).")
-else:
-    st.sidebar.success("Weights sum to 100% ✔")
 
 if st.sidebar.button("↺ Reset to the example data"):
     st.session_state["rv"] = rv + 1
@@ -346,8 +330,8 @@ st.markdown(
 kpi_slot = st.container()  # filled with live KPIs once the results are computed
 
 tab_problem, tab_input, tab_da, tab_mc, tab_result = st.tabs([
-    "1 · Problem Definition", "2 · Data Input", "3 · Decision Analysis",
-    "4 · Monte Carlo", "5 · Results & Recommendation",
+    "PROBLEM DEFINITION", " DATA INPUT ", " DECISION ANALYSIS",
+    " MONTE CARLO", " RESULTS & RECOMMENDATION ",
 ])
 
 # ============================================================================
@@ -500,7 +484,7 @@ with tab_input:
     else:
         st.success("Inputs are valid. Open the next tabs to see the results.")
 
-NEED_FIX = "Fix the inputs in tab **2 · Data Input** first."
+NEED_FIX = "Fix the inputs in the **✏️ Data Input** tab first."
 
 # ============================================================================
 # TAB 1: PROBLEM DEFINITION
@@ -670,6 +654,13 @@ with tab_da:
 mc_res = None
 with tab_mc:
     st.subheader("C2. Monte Carlo Simulation")
+    with st.container(border=True):
+        st.markdown("**Simulation settings**")
+        n_iter = int(st.number_input("Number of iterations", min_value=100, max_value=200000,
+                                     value=1000, step=100, key=f"iter_{rv}"))
+        seed = int(st.number_input("Random seed", min_value=0, max_value=999999,
+                                   value=42, step=1, key=f"seed_{rv}"))
+        st.caption("Same seed = same results every run.")
     if ctx is None:
         st.warning(NEED_FIX)
     else:
@@ -764,10 +755,21 @@ with tab_mc:
 # ============================================================================
 with tab_result:
     st.subheader("D. Results & Recommendation")
+    with st.expander(" Criteria weights (how much each criterion matters)"):
+        w_profit = st.slider("Profit weight", 0, 100, 35, 5, key=f"w_profit_{rv}")
+        w_risk = st.slider("Risk weight", 0, 100, 30, 5, key=f"w_risk_{rv}")
+        w_cost = st.slider("Cost weight", 0, 100, 15, 5, key=f"w_cost_{rv}")
+        w_time = st.slider("Payback time weight", 0, 100, 10, 5, key=f"w_time_{rv}")
+        w_qual = st.slider("Quality weight", 0, 100, 10, 5, key=f"w_qual_{rv}")
+        total_w = w_profit + w_risk + w_cost + w_time + w_qual
+        if total_w != 100:
+            st.warning(f"Weights sum to {total_w}% (auto-normalized to 100%).")
+        else:
+            st.success("Weights sum to 100% ✔")
     if ctx is None or da_res is None or mc_res is None:
         st.warning(NEED_FIX)
         with kpi_slot:
-            st.warning("Some inputs are invalid. Open tab **2 · Data Input** to fix them.")
+            st.warning("Some inputs are invalid. Open the **✏️ Data Input** tab to fix them.")
     else:
         names = ctx["names"]
         summ = mc_res["summary"]
