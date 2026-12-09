@@ -18,6 +18,7 @@ Design notes
 * Dynamic: any number of alternatives (rows of the parameters table).
 * Vectorised with NumPy: all trials of all alternatives are drawn at once.
 * Inputs/outputs are pandas objects so the Streamlit UI can use them directly.
+
 """
 
 import numpy as np
@@ -147,8 +148,8 @@ def run(params: pd.DataFrame, n_iter: int = 1000, seed=42) -> dict:
 def compare_with_emv(summary: pd.DataFrame, emv: pd.Series) -> pd.DataFrame:
     """Side-by-side: Monte Carlo mean vs EMV from Decision Analysis
     (for the 'comparison between the two techniques' slide)."""
-    out = pd.DataFrame({"EMV (Decision Analysis)": emv.values,
-                        "Mean (Monte Carlo)": summary["Mean Profit"].values},
+    out = pd.DataFrame({"EMV (Decision Analysis)": emv.reindex(summary.index).to_numpy(),
+                        "Mean (Monte Carlo)": summary["Mean Profit"].to_numpy()},
                        index=summary.index)
     out["Difference"] = out["Mean (Monte Carlo)"] - out["EMV (Decision Analysis)"]
     return out
